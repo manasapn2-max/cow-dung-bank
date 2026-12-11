@@ -1,0 +1,281 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUniqueId(id) {
+      return id is string && id.size() == 11 && id.matches('^DCDB-[A-Z0-9]{6}$');
+    }
+
+    function isValidPhoneHash(hash) {
+      return hash is string && hash.size() == 64 && hash.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidStatus(status) {
+      return status is string && status.size() <= 40 && status in [
+        'Registered',
+        'Clustered for Milk-Run',
+        'Vehicle Dispatched',
+        'Collected',
+        'Processing at Biogas Plant',
+        'Bio-Slurry Ready'
+      ];
+    }
+
+    function isValidResourceType(rt) {
+      return rt is string && rt.size() <= 25 && rt in ['Cow Dung', 'Agricultural Residue', 'Both'];
+    }
+
+    function isValidSmsStatus(s) {
+      return s is string && s.size() <= 10 && s in ['Pending', 'Sent', 'Failed'];
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'apoorvaa640@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidSubmission(data, submissionId) {
+      return data.keys().hasAll([
+          'uniqueId', 'fullName', 'email', 'phone', 'resourceType',
+          'estimatedKg', 'address', 'latitude', 'longitude', 'hasGps',
+          'bioSlurryReturn', 'status', 'verified', 'smsStatus',
+          'smsMessageId', 'smsError', 'clusterId', 'clusterName',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uniqueId', 'fullName', 'email', 'phone', 'resourceType',
+          'estimatedKg', 'address', 'latitude', 'longitude', 'hasGps',
+          'bioSlurryReturn', 'status', 'verified', 'smsStatus',
+          'smsMessageId', 'smsError', 'clusterId', 'clusterName',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidUniqueId(data.uniqueId)
+        && data.uniqueId == submissionId
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 16 && data.phone.matches('^\\+[1-9]\\d{6,14}$')
+        && isValidResourceType(data.resourceType)
+        && data.estimatedKg is number && data.estimatedKg > 0 && data.estimatedKg <= 100000
+        && data.address is string && data.address.size() >= 3 && data.address.size() <= 300
+        && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+        && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+        && data.hasGps is bool
+        && data.bioSlurryReturn is bool
+        && isValidStatus(data.status)
+        && data.verified is bool
+        && isValidSmsStatus(data.smsStatus)
+        && data.smsMessageId is string && data.smsMessageId.size() <= 120
+        && data.smsError is string && data.smsError.size() <= 240
+        && isValidId(data.clusterId) && data.clusterId.size() <= 64
+        && data.clusterName is string && data.clusterName.size() >= 2 && data.clusterName.size() <= 100
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTracking(data, submissionId) {
+      return data.keys().hasAll([
+          'uniqueId', 'resourceType', 'estimatedKg', 'bioSlurryReturn',
+          'status', 'verified', 'smsStatus', 'clusterId', 'clusterName',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uniqueId', 'resourceType', 'estimatedKg', 'bioSlurryReturn',
+          'status', 'verified', 'smsStatus', 'clusterId', 'clusterName',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidUniqueId(data.uniqueId)
+        && data.uniqueId == submissionId
+        && isValidResourceType(data.resourceType)
+        && data.estimatedKg is number && data.estimatedKg > 0 && data.estimatedKg <= 100000
+        && data.bioSlurryReturn is bool
+        && isValidStatus(data.status)
+        && data.verified is bool
+        && isValidSmsStatus(data.smsStatus)
+        && isValidId(data.clusterId) && data.clusterId.size() <= 64
+        && data.clusterName is string && data.clusterName.size() >= 2 && data.clusterName.size() <= 100
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhoneLookup(data) {
+      return data.keys().hasAll(['latestUniqueId', 'updatedAt'])
+        && data.keys().hasOnly(['latestUniqueId', 'updatedAt'])
+        && isValidUniqueId(data.latestUniqueId)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCluster(data, clusterId) {
+      return data.keys().hasAll([
+          'clusterId', 'clusterName', 'totalKg', 'targetKg',
+          'submissionCount', 'readyForDispatch', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'clusterId', 'clusterName', 'totalKg', 'targetKg',
+          'submissionCount', 'readyForDispatch', 'updatedAt'
+        ])
+        && isValidId(data.clusterId) && data.clusterId.size() <= 64
+        && data.clusterId == clusterId
+        && data.clusterName is string && data.clusterName.size() >= 2 && data.clusterName.size() <= 100
+        && data.totalKg is number && data.totalKg >= 0 && data.totalKg <= 10000000
+        && data.targetKg is number && data.targetKg == 500
+        && data.submissionCount is int && data.submissionCount >= 0 && data.submissionCount <= 1000000
+        && data.readyForDispatch is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOwnerCreate(ownerUid) {
+      return (isSignedIn() && ownerUid == request.auth.uid) || (!isSignedIn() && ownerUid == '');
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Farmer Submissions (PII Protected)
+    match /submissions/{submissionId} {
+      allow get: if isValidUniqueId(submissionId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().ownerUid == request.auth.uid && existing().ownerUid != '')
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isValidUniqueId(submissionId)
+        && isValidSubmission(incoming(), submissionId)
+        && isValidOwnerCreate(incoming().ownerUid)
+        && incoming().status == 'Registered'
+        && incoming().verified == false
+        && incoming().smsStatus == 'Pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidUniqueId(submissionId)
+        && isValidSubmission(incoming(), submissionId)
+        && incoming().uniqueId == existing().uniqueId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status != 'Bio-Slurry Ready'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['smsStatus', 'smsMessageId', 'smsError', 'updatedAt'])
+            && incoming().smsStatus in ['Sent', 'Failed']
+          )
+        );
+
+      allow delete: if isValidUniqueId(submissionId) && isAdmin();
+    }
+
+    // 2. Public Live Tracking Projection (Zero PII)
+    match /tracking/{submissionId} {
+      allow get: if isValidUniqueId(submissionId);
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isValidUniqueId(submissionId)
+        && isValidTracking(incoming(), submissionId)
+        && isValidOwnerCreate(incoming().ownerUid)
+        && incoming().status == 'Registered'
+        && incoming().verified == false
+        && incoming().smsStatus == 'Pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidUniqueId(submissionId)
+        && isValidTracking(incoming(), submissionId)
+        && incoming().uniqueId == existing().uniqueId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status != 'Bio-Slurry Ready'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['smsStatus', 'updatedAt'])
+            && incoming().smsStatus in ['Sent', 'Failed']
+          )
+        );
+
+      allow delete: if isValidUniqueId(submissionId) && isAdmin();
+    }
+
+    // 3. Phone Lookup Index (Keyed by SHA-256 hash, zero PII)
+    match /phone_lookups/{phoneHash} {
+      allow get: if isValidPhoneHash(phoneHash);
+      allow list: if false;
+
+      allow create: if isValidPhoneHash(phoneHash)
+        && isValidPhoneLookup(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidPhoneHash(phoneHash)
+        && isValidPhoneLookup(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['latestUniqueId', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidPhoneHash(phoneHash) && isAdmin();
+    }
+
+    // 4. Local Collection Clusters (Non-PII Aggregates)
+    match /clusters/{clusterId} {
+      allow get: if isValidId(clusterId);
+      allow list: if isAdmin();
+
+      allow create: if isValidId(clusterId)
+        && isValidCluster(incoming(), clusterId)
+        && incoming().totalKg > 0
+        && incoming().submissionCount == 1
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(clusterId)
+        && isValidCluster(incoming(), clusterId)
+        && incoming().clusterId == existing().clusterId
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalKg', 'submissionCount', 'readyForDispatch', 'updatedAt'])
+            && incoming().totalKg > existing().totalKg
+            && incoming().submissionCount == existing().submissionCount + 1
+          )
+        );
+
+      allow delete: if isValidId(clusterId) && isAdmin();
+    }
+
+    // 5. Admins Allowlist
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminUid));
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(adminUid) && isAdmin();
+    }
+  }
+}

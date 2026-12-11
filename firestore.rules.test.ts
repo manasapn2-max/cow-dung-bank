@@ -1,0 +1,102 @@
+/**
+ * Security Rules Test Suite Specification for Digital Cow Dung Bank
+ * Verifies the "Dirty Dozen" adversarial payloads are rejected with PERMISSION_DENIED.
+ */
+
+export const DIRTY_DOZEN_CASES = [
+  {
+    name: '1. Unauthenticated PII Read',
+    collection: 'submissions',
+    operation: 'get',
+    docId: 'DCDB-AB1234',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '2. Cross-User PII Read',
+    collection: 'submissions',
+    operation: 'get',
+    docId: 'DCDB-AB1234',
+    auth: { uid: 'other-user', email: 'other@example.com', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '3. Unverified Email Admin Spoof',
+    collection: 'submissions',
+    operation: 'list',
+    auth: { uid: 'spoof-uid', email: 'apoorvaa640@gmail.com', email_verified: false },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '4. Shadow Field Injection on Create',
+    collection: 'submissions',
+    operation: 'create',
+    docId: 'DCDB-AB1234',
+    payload: { uniqueId: 'DCDB-AB1234', isAdmin: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '5. Pre-Verified Creation',
+    collection: 'submissions',
+    operation: 'create',
+    docId: 'DCDB-AB1234',
+    payload: { uniqueId: 'DCDB-AB1234', verified: true, status: 'Bio-Slurry Ready' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '6. Identity Spoofing on ownerUid',
+    collection: 'submissions',
+    operation: 'create',
+    docId: 'DCDB-AB1234',
+    auth: { uid: 'attacker-uid', email_verified: true },
+    payload: { uniqueId: 'DCDB-AB1234', ownerUid: 'victim-uid' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '7. Non-Admin Status Escalation',
+    collection: 'tracking',
+    operation: 'update',
+    docId: 'DCDB-AB1234',
+    auth: { uid: 'farmer-uid', email_verified: true },
+    payload: { status: 'Collected', verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '8. Value Poisoning on smsStatus / estimatedKg',
+    collection: 'tracking',
+    operation: 'update',
+    docId: 'DCDB-AB1234',
+    payload: { smsStatus: 'Arbitrary', estimatedKg: -500 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '9. Resource Poisoning via Oversized ID',
+    collection: 'submissions',
+    operation: 'create',
+    docId: 'A'.repeat(200),
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. Client Timestamp Forgery',
+    collection: 'submissions',
+    operation: 'create',
+    docId: 'DCDB-AB1234',
+    payload: { createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Cluster Rollback Attack',
+    collection: 'clusters',
+    operation: 'update',
+    docId: 'cluster-default',
+    payload: { totalKg: 0, submissionCount: 0 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. Blanket List Scraping on Tracking / Lookups',
+    collection: 'phone_lookups',
+    operation: 'list',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+];

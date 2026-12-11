@@ -1,0 +1,6 @@
+{
+  "name": "Digital Cow Dung Bank",
+  "description": "Sustainable circular biomass collection platform connecting dairy farmers to biogas generation and organic bio-slurry return.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

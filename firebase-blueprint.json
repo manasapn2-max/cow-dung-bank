@@ -1,0 +1,328 @@
+{
+  "entities": {
+    "Submission": {
+      "title": "Submission",
+      "description": "Farmer registration and biomass submission record including contact and GPS details.",
+      "type": "object",
+      "properties": {
+        "uniqueId": {
+          "type": "string",
+          "pattern": "^DCDB-[A-Z0-9]{6}$",
+          "maxLength": 11,
+          "description": "Unique tracking identifier in DCDB-XXXXXX format."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Farmer full name."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Farmer email address."
+        },
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+[1-9]\\d{6,14}$",
+          "minLength": 8,
+          "maxLength": 16,
+          "description": "Farmer phone number in E.164 format."
+        },
+        "resourceType": {
+          "type": "string",
+          "enum": ["Cow Dung", "Agricultural Residue", "Both"],
+          "maxLength": 25,
+          "description": "Type of organic biomass submitted."
+        },
+        "estimatedKg": {
+          "type": "number",
+          "description": "Estimated weight of biomass in kilograms."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300,
+          "description": "Farm or pickup address."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Captured GPS latitude or 0 if not provided."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Captured GPS longitude or 0 if not provided."
+        },
+        "hasGps": {
+          "type": "boolean",
+          "description": "Whether valid GPS coordinates were captured."
+        },
+        "bioSlurryReturn": {
+          "type": "boolean",
+          "description": "Whether the farmer opted to receive processed bio-slurry."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Registered",
+            "Clustered for Milk-Run",
+            "Vehicle Dispatched",
+            "Collected",
+            "Processing at Biogas Plant",
+            "Bio-Slurry Ready"
+          ],
+          "maxLength": 40,
+          "description": "Current live stage in the circular collection pipeline."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Admin verification flag."
+        },
+        "smsStatus": {
+          "type": "string",
+          "enum": ["Pending", "Sent", "Failed"],
+          "maxLength": 10,
+          "description": "Live SMS delivery status."
+        },
+        "smsMessageId": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Provider message SID or request ID."
+        },
+        "smsError": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "SMS delivery error detail if failed."
+        },
+        "clusterId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64,
+          "description": "Local collection cluster identifier."
+        },
+        "clusterName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Human-readable collection cluster name."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Authenticated Firebase UID if registered via social sign-in, or empty string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uniqueId",
+        "fullName",
+        "email",
+        "phone",
+        "resourceType",
+        "estimatedKg",
+        "address",
+        "latitude",
+        "longitude",
+        "hasGps",
+        "bioSlurryReturn",
+        "status",
+        "verified",
+        "smsStatus",
+        "smsMessageId",
+        "smsError",
+        "clusterId",
+        "clusterName",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrackingRecord": {
+      "title": "TrackingRecord",
+      "description": "Non-PII tracking projection for live Farmer Portal status lookup.",
+      "type": "object",
+      "properties": {
+        "uniqueId": {
+          "type": "string",
+          "pattern": "^DCDB-[A-Z0-9]{6}$",
+          "maxLength": 11
+        },
+        "resourceType": {
+          "type": "string",
+          "enum": ["Cow Dung", "Agricultural Residue", "Both"],
+          "maxLength": 25
+        },
+        "estimatedKg": {
+          "type": "number"
+        },
+        "bioSlurryReturn": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Registered",
+            "Clustered for Milk-Run",
+            "Vehicle Dispatched",
+            "Collected",
+            "Processing at Biogas Plant",
+            "Bio-Slurry Ready"
+          ],
+          "maxLength": 40
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "smsStatus": {
+          "type": "string",
+          "enum": ["Pending", "Sent", "Failed"],
+          "maxLength": 10
+        },
+        "clusterId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "clusterName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uniqueId",
+        "resourceType",
+        "estimatedKg",
+        "bioSlurryReturn",
+        "status",
+        "verified",
+        "smsStatus",
+        "clusterId",
+        "clusterName",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PhoneLookup": {
+      "title": "PhoneLookup",
+      "description": "SHA-256 phone hash mapping to the latest Unique ID without storing raw phone PII.",
+      "type": "object",
+      "properties": {
+        "latestUniqueId": {
+          "type": "string",
+          "pattern": "^DCDB-[A-Z0-9]{6}$",
+          "maxLength": 11
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["latestUniqueId", "updatedAt"]
+    },
+    "Cluster": {
+      "title": "Cluster",
+      "description": "Local collection cluster readiness aggregate.",
+      "type": "object",
+      "properties": {
+        "clusterId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "clusterName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "totalKg": {
+          "type": "number"
+        },
+        "targetKg": {
+          "type": "number"
+        },
+        "submissionCount": {
+          "type": "number"
+        },
+        "readyForDispatch": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "clusterId",
+        "clusterName",
+        "totalKg",
+        "targetKg",
+        "submissionCount",
+        "readyForDispatch",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized admin user record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Full farmer biomass submissions containing PII (Admin and owner read only)."
+    },
+    "/tracking/{submissionId}": {
+      "schema": { "$ref": "#/entities/TrackingRecord" },
+      "description": "Public non-PII live tracking status keyed by DCDB-XXXXXX."
+    },
+    "/phone_lookups/{phoneHash}": {
+      "schema": { "$ref": "#/entities/PhoneLookup" },
+      "description": "Non-PII SHA-256 phone hash index to latest Unique ID."
+    },
+    "/clusters/{clusterId}": {
+      "schema": { "$ref": "#/entities/Cluster" },
+      "description": "Regional milk-run cluster kg readiness counters."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Allowlisted admin UIDs."
+    }
+  }
+}
